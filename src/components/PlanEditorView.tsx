@@ -184,6 +184,8 @@ export function PlanEditorView({ editor, notedDays }: PlanEditorViewProps) {
         intensityNoteAr: 'للفشل',
         machineId: 'incline_chest_press',
         custom: {
+          image: 'builtin:chest_press',
+          videos: [],
           nameAr: '',
           nameEn: '',
           stationTypeAr: '',

@@ -1,7 +1,8 @@
 import { ReactNode, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ImageOff, ImagePlus, Loader2, X } from 'lucide-react';
+import { ImageOff, ImagePlus, Loader2, Trash2, X } from 'lucide-react';
 import { Exercise, MachineAsset, WorkoutDay } from '../data/workoutPlan';
+import { IMAGE_FOCUS, VIDEO_LIBRARY, posterSrc, videoSrc } from '../data/gymMedia';
 import { BUILTIN_IMAGES } from '../lib/plan';
 import { useMachineImage } from '../hooks/useMachineImage';
 import { uploadMachineImage } from '../hooks/usePlanEditor';
@@ -15,7 +16,7 @@ interface ExerciseEditorProps {
   exercise: Exercise | null;
   day: WorkoutDay | null;
   days: WorkoutDay[];
-  machine: MachineAsset | null;
+  machine: (MachineAsset & { videos: string[] }) | null;
   onChange: (patch: Partial<Exercise>, key: string) => void;
   onChangeMachine: (patch: MachinePatch, key?: string) => void;
   onMoveToDay: (dayNumber: number) => void;
@@ -45,6 +46,7 @@ function MachinePhoto({ image }: { image: string }) {
           alt="صورة الجهاز"
           referrerPolicy="no-referrer"
           onError={() => setBroken(true)}
+          style={{ objectPosition: IMAGE_FOCUS[src] }}
           className="h-full w-full object-cover"
         />
       ) : (
@@ -98,7 +100,7 @@ export function ExerciseEditor({
   const latestChange = useRef(onChangeMachine);
   latestChange.current = onChangeMachine;
 
-  const texts: Array<{ key: keyof MachinePatch; label: string; rows: number; ltr?: boolean }> = [
+  const texts: Array<{ key: Exclude<keyof MachinePatch, 'videos'>; label: string; rows: number; ltr?: boolean }> = [
     { key: 'nameAr', label: 'اسم الجهاز (يظهر على الصورة)', rows: 1 },
     { key: 'nameEn', label: 'اسم الجهاز بالإنجليزي', rows: 1, ltr: true },
     { key: 'stationTypeAr', label: 'نوع الجهاز (يظهر تحت اسم التمرين)', rows: 1 },
@@ -156,7 +158,7 @@ export function ExerciseEditor({
                 <MachinePhoto image={machine.image} />
                 <div className="space-y-3">
                   <p className="text-xs text-slate-400">اختر صورة جاهزة أو ارفع صورة من جهازك</p>
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="grid max-h-44 grid-cols-3 gap-2 overflow-y-auto">
                     {Object.entries(BUILTIN_IMAGES).map(([key, src]) => {
                       const active = machine.image === `builtin:${key}` || machine.image === src;
                       return (
@@ -170,7 +172,13 @@ export function ExerciseEditor({
                             active ? 'border-sky-400' : 'border-slate-800 hover:border-slate-600'
                           }`}
                         >
-                          <img src={src} alt="" className="h-full w-full object-cover" />
+                          <img
+                            src={src}
+                            alt=""
+                            loading="lazy"
+                            style={{ objectPosition: IMAGE_FOCUS[src] }}
+                            className="h-full w-full object-cover"
+                          />
                         </button>
                       );
                     })}
@@ -214,6 +222,54 @@ export function ExerciseEditor({
                     </p>
                   )}
                 </div>
+              </div>
+
+              <div className="space-y-3 border-t border-slate-800/80 pt-4">
+                <p className="text-xs text-slate-400">فيديوهات الأداء</p>
+                {machine.videos.length > 0 && (
+                  <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                    {machine.videos.map((name) => (
+                      <li key={name} className="space-y-2">
+                        <video
+                          src={videoSrc(name)}
+                          poster={posterSrc(name)}
+                          controls
+                          muted
+                          playsInline
+                          preload="none"
+                          className="aspect-[9/16] w-full rounded-lg border border-slate-800 bg-[#0A101D] object-cover"
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onChangeMachine({ videos: machine.videos.filter((v) => v !== name) })
+                          }
+                          className="flex h-8 w-full items-center justify-center gap-1.5 rounded-lg border border-slate-700 text-xs font-semibold text-slate-300 hover:text-rose-300"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          إزالة الفيديو
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <select
+                  aria-label="إضافة فيديو"
+                  value=""
+                  onChange={(e) =>
+                    onChangeMachine({ videos: [...machine.videos, e.target.value] })
+                  }
+                  className={INPUT}
+                >
+                  <option value="" disabled>
+                    إضافة فيديو من الموجودين…
+                  </option>
+                  {VIDEO_LIBRARY.filter((v) => !machine.videos.includes(v)).map((v) => (
+                    <option key={v} value={v}>
+                      {v.replace(/_/g, ' ')}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div className="grid grid-cols-1 gap-4 border-t border-slate-800/80 pt-4 sm:grid-cols-2">
