@@ -6,6 +6,7 @@ import {
   LayoutDashboard,
   LogOut,
   NotebookPen,
+  Pencil,
   Table2,
   UserRound,
   Users,
@@ -15,8 +16,10 @@ import { LoginScreen } from './components/LoginScreen';
 import { OverviewView } from './components/OverviewView';
 import { TrackingView } from './components/TrackingView';
 import { ProgramNotesView } from './components/ProgramNotesView';
+import { PlanEditorView } from './components/PlanEditorView';
 import { GeneralNotesView } from './components/GeneralNotesView';
 import { useAdminAuth, useProgramNotes, useTrainees } from './hooks/useAdmin';
+import { usePlanEditor } from './hooks/usePlanEditor';
 import {
   TraineeRecord,
   findNextTrainingTarget,
@@ -25,11 +28,12 @@ import {
   traineeLabel,
 } from './lib/progress';
 
-type Tab = 'overview' | 'tracking' | 'program' | 'notes';
+type Tab = 'overview' | 'tracking' | 'edit' | 'program' | 'notes';
 
 const TABS: Array<{ id: Tab; label: string; icon: typeof Table2 }> = [
   { id: 'overview', label: 'نظرة عامة', icon: LayoutDashboard },
   { id: 'tracking', label: 'متابعة الأيام', icon: CalendarDays },
+  { id: 'edit', label: 'تعديل الجدول', icon: Pencil },
   { id: 'program', label: 'ملاحظات الجدول', icon: Table2 },
   { id: 'notes', label: 'ملاحظات عامة', icon: NotebookPen },
 ];
@@ -119,6 +123,8 @@ export default function App() {
   const isAdmin = state.status === 'admin';
   const { trainees, loaded } = useTrainees(isAdmin);
   const notes = useProgramNotes(isAdmin);
+  const planEditor = usePlanEditor(isAdmin);
+  const { days } = planEditor.published;
 
   const [introReady, setIntroReady] = useState(false);
   const [tab, setTab] = useState<Tab>('overview');
@@ -166,7 +172,7 @@ export default function App() {
               <span className="text-base font-extrabold tracking-tight whitespace-nowrap text-slate-50 sm:text-lg">
                 لوحة تحكم الكوتش
               </span>
-              <nav className="flex items-center gap-4 overflow-x-auto sm:gap-7" aria-label="أقسام اللوحة">
+              <nav className="flex items-center gap-3 overflow-x-auto overflow-y-hidden [scrollbar-width:none] sm:gap-6" aria-label="أقسام اللوحة">
                 {TABS.map(({ id, label, icon: Icon }) => {
                   const active = tab === id;
                   return (
@@ -174,6 +180,7 @@ export default function App() {
                       key={id}
                       type="button"
                       onClick={() => setTab(id)}
+                      aria-label={label}
                       className={`relative flex shrink-0 items-center gap-1.5 py-1 text-sm font-semibold whitespace-nowrap transition-colors ${
                         active ? 'text-sky-400' : 'text-slate-400 hover:text-slate-100'
                       }`}
@@ -213,7 +220,7 @@ export default function App() {
                   {TABS.find((t) => t.id === tab)?.label}
                 </h2>
               </div>
-              {trainee && tab !== 'program' && tab !== 'notes' && (
+              {trainee && (tab === 'overview' || tab === 'tracking') && (
                 <div className="flex items-center gap-2 text-xs text-slate-400">
                   <Users className="h-4 w-4" />
                   <TraineePicker trainees={trainees} selected={trainee} onSelect={setSelectedUid} />
@@ -229,8 +236,10 @@ export default function App() {
                 exit={{ opacity: 0, y: -10 }}
                 transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
               >
-                {tab === 'program' ? (
-                  <ProgramNotesView notes={notes} />
+                {tab === 'edit' ? (
+                  <PlanEditorView editor={planEditor} notedDays={Object.keys(notes.dayNotes)} />
+                ) : tab === 'program' ? (
+                  <ProgramNotesView notes={notes} days={days} />
                 ) : tab === 'notes' ? (
                   <GeneralNotesView notes={notes} />
                 ) : !trainee ? (
@@ -248,6 +257,7 @@ export default function App() {
                 ) : tab === 'overview' ? (
                   <OverviewView
                     trainee={trainee}
+                    days={days}
                     onOpenDay={(m, d) => {
                       setMonth(m);
                       setDay(d);
@@ -257,6 +267,7 @@ export default function App() {
                 ) : (
                   <TrackingView
                     trainee={trainee}
+                    days={days}
                     notes={notes}
                     month={month}
                     day={day}

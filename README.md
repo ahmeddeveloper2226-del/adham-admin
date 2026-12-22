@@ -4,6 +4,7 @@ Coach Adham's panel for following Ahmed's program:
 
 - **نظرة عامة** — days done, days left in the month, streak, next session, latest weights.
 - **متابعة الأيام** — the 30-day grid per training month (done / partial / rest) with a note on any day.
+- **تعديل الجدول** — edit the whole plan: days, exercises, sets, photos, cues and site texts. Edits stay a local draft until **نشر** (publish), which writes `program/plan` and keeps the replaced version in `program/plan_prev`. Uploaded photos are stored as `program/img_*`.
 - **ملاحظات الجدول** — notes on each weekly day and on each exercise.
 - **ملاحظات عامة** — general notes for Ahmed (pin, edit, delete).
 

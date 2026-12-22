@@ -26,7 +26,7 @@ export type AdminState =
 
 /** Google sign-in + admins/{email} allow-list check (enforced again by the rules). */
 // Dev-only preview of the dashboard with sample data: http://localhost:3001/?demo
-const DEMO = import.meta.env.DEV && new URLSearchParams(location.search).has('demo');
+export const DEMO = import.meta.env.DEV && new URLSearchParams(location.search).has('demo');
 
 function demoTrainee(): TraineeRecord {
   const completedDays: Record<string, boolean> = {};

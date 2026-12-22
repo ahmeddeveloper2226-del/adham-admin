@@ -7,7 +7,8 @@ import {
   Circle,
   CircleDashed,
 } from 'lucide-react';
-import { MACHINE_CATALOG } from '../data/workoutPlan';
+import { WorkoutDay } from '../data/workoutPlan';
+import { resolveMachine, shortDayLabel } from '../lib/plan';
 import {
   TRAINING_DAYS_PER_MONTH,
   TraineeRecord,
@@ -21,6 +22,7 @@ import { NoteEditor } from './NoteEditor';
 
 interface TrackingViewProps {
   trainee: TraineeRecord | null;
+  days: WorkoutDay[];
   notes: ProgramNotesApi;
   month: number;
   day: number;
@@ -30,6 +32,7 @@ interface TrackingViewProps {
 
 export function TrackingView({
   trainee,
+  days,
   notes,
   month,
   day,
@@ -38,7 +41,7 @@ export function TrackingView({
 }: TrackingViewProps) {
   const next = trainee ? findNextTrainingTarget(trainee.completedDays) : { month: 1, day: 1 };
   const done = trainee ? monthCompleted(trainee, month) : 0;
-  const selected = dayStatus(trainee, month, day);
+  const selected = dayStatus(days, trainee, month, day);
   const exDoneIds = trainee?.completedExercises[selected.key] ?? [];
 
   return (
@@ -101,7 +104,7 @@ export function TrackingView({
         <div className="rounded-xl border border-slate-800/90 bg-[#0B1221]/86 p-4 sm:p-5 xl:col-span-5">
           <div className="grid grid-cols-5 gap-2 sm:grid-cols-6 xl:grid-cols-5">
             {Array.from({ length: TRAINING_DAYS_PER_MONTH }, (_, i) => i + 1).map((d, i) => {
-              const s = dayStatus(trainee, month, d);
+              const s = dayStatus(days, trainee, month, d);
               const isSel = d === day;
               const isNext = month === next.month && d === next.day;
               const hasNote = Boolean(notes.dateNotes[s.key]);
@@ -144,9 +147,9 @@ export function TrackingView({
                   <span
                     className={`block truncate text-[11px] font-semibold ${
                       s.workout.isRestDay ? 'text-slate-500' : 'text-slate-300'
-                    } ${s.workout.dayNumber !== 4 ? 'font-en' : ''}`}
+                    } ${shortDayLabel(s.workout).english ? 'font-en' : ''}`}
                   >
-                    {s.workout.dayNumber === 4 ? 'دراع' : s.workout.titleEn}
+                    {shortDayLabel(s.workout).text}
                   </span>
                 </motion.button>
               );
@@ -242,7 +245,7 @@ export function TrackingView({
                             {ex.nameAr}
                           </p>
                           <p className="text-xs text-slate-400">
-                            {MACHINE_CATALOG[ex.machineId].stationTypeAr} · تسخين{' '}
+                            {resolveMachine(ex).stationTypeAr} · تسخين{' '}
                             <span className="font-num">{ex.warmupSets}</span> · المجاميع{' '}
                             <span className="font-num">{ex.workingSets}</span>
                           </p>

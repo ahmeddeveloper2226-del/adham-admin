@@ -1,4 +1,5 @@
-import { WORKOUT_DAYS, getWorkoutForDayOfMonth } from '../data/workoutPlan';
+import { WorkoutDay } from '../data/workoutPlan';
+import { workoutForDay } from './plan';
 
 // Mirrors the main site's progress model (trainees/{uid} in Firestore).
 export interface WeightLog {
@@ -89,11 +90,18 @@ export function currentStreak(t: TraineeRecord): number {
 }
 
 /** Status of one calendar day for colouring the tracking grid. */
-export function dayStatus(t: TraineeRecord | null, month: number, day: number) {
+export function dayStatus(
+  days: WorkoutDay[],
+  t: TraineeRecord | null,
+  month: number,
+  day: number,
+) {
   const key = formatTrainingDayKey(month, day);
-  const workout = getWorkoutForDayOfMonth(day);
+  const workout = workoutForDay(days, day);
   const done = Boolean(t?.completedDays[key]);
-  const exDone = t?.completedExercises[key]?.length ?? 0;
+  // Only exercises still in the plan count towards "x of y"
+  const doneIds = t?.completedExercises[key] ?? [];
+  const exDone = workout.exercises.filter((e) => doneIds.includes(e.id)).length;
   const exTotal = workout.exercises.length;
   return {
     key,
@@ -114,8 +122,8 @@ export function lastMonthWithActivity(t: TraineeRecord): number {
   return max;
 }
 
-export function findExercise(id: string) {
-  for (const day of WORKOUT_DAYS) {
+export function findExercise(days: WorkoutDay[], id: string) {
+  for (const day of days) {
     const ex = day.exercises.find((e) => e.id === id);
     if (ex) return { exercise: ex, day };
   }

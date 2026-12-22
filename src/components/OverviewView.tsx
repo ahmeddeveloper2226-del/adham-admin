@@ -9,7 +9,8 @@ import {
   Hourglass,
   Weight,
 } from 'lucide-react';
-import { getWorkoutForDayOfMonth } from '../data/workoutPlan';
+import { WorkoutDay } from '../data/workoutPlan';
+import { workoutForDay } from '../lib/plan';
 import {
   TRAINING_DAYS_PER_MONTH,
   TraineeRecord,
@@ -44,12 +45,13 @@ function CountUp({ value }: { value: number }) {
 
 interface OverviewViewProps {
   trainee: TraineeRecord;
+  days: WorkoutDay[];
   onOpenDay: (month: number, day: number) => void;
 }
 
-export function OverviewView({ trainee, onOpenDay }: OverviewViewProps) {
+export function OverviewView({ trainee, days, onOpenDay }: OverviewViewProps) {
   const next = findNextTrainingTarget(trainee.completedDays);
-  const nextWorkout = getWorkoutForDayOfMonth(next.day);
+  const nextWorkout = workoutForDay(days, next.day);
   const currentMonthDone = monthCompleted(trainee, next.month);
   const daysLeft = TRAINING_DAYS_PER_MONTH - currentMonthDone;
   const months = Math.max(lastMonthWithActivity(trainee), next.month);
@@ -82,7 +84,7 @@ export function OverviewView({ trainee, onOpenDay }: OverviewViewProps) {
   ];
 
   const weights = Object.entries(trainee.exerciseWeights)
-    .map(([id, log]) => ({ id, log, info: findExercise(id) }))
+    .map(([id, log]) => ({ id, log, info: findExercise(days, id) }))
     .filter((w) => w.info && w.log.weight)
     .sort((a, b) => (b.log.ts ?? 0) - (a.log.ts ?? 0));
 

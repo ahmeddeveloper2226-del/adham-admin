@@ -1,14 +1,16 @@
 import { useState } from 'react';
 import { motion } from 'motion/react';
 import { BedDouble, MessageSquareText } from 'lucide-react';
-import { MACHINE_CATALOG, WORKOUT_DAYS } from '../data/workoutPlan';
+import { WorkoutDay } from '../data/workoutPlan';
+import { resolveMachine } from '../lib/plan';
 import { ProgramNotesApi } from '../hooks/useAdmin';
 import { NoteEditor } from './NoteEditor';
 
 /** The weekly table, with a note box on every day and every exercise. */
-export function ProgramNotesView({ notes }: { notes: ProgramNotesApi }) {
-  const [filter, setFilter] = useState<number | 'all'>('all');
-  const days = filter === 'all' ? WORKOUT_DAYS : WORKOUT_DAYS.filter((d) => d.dayNumber === filter);
+export function ProgramNotesView({ notes, days: allDays }: { notes: ProgramNotesApi; days: WorkoutDay[] }) {
+  const [picked, setFilter] = useState<number | 'all'>('all');
+  const filter = allDays.some((d) => d.dayNumber === picked) ? picked : 'all';
+  const days = filter === 'all' ? allDays : allDays.filter((d) => d.dayNumber === filter);
 
   return (
     <section className="space-y-6">
@@ -20,9 +22,9 @@ export function ProgramNotesView({ notes }: { notes: ProgramNotesApi }) {
           </p>
         </div>
         <div className="flex items-center gap-1 overflow-x-auto rounded-lg border border-slate-800 bg-[#070B14] p-1">
-          {(['all', ...WORKOUT_DAYS.map((d) => d.dayNumber)] as Array<number | 'all'>).map((id) => {
+          {(['all', ...allDays.map((d) => d.dayNumber)] as Array<number | 'all'>).map((id) => {
             const active = filter === id;
-            const day = WORKOUT_DAYS.find((d) => d.dayNumber === id);
+            const day = allDays.find((d) => d.dayNumber === id);
             return (
               <button
                 key={String(id)}
@@ -39,7 +41,7 @@ export function ProgramNotesView({ notes }: { notes: ProgramNotesApi }) {
                     className="absolute inset-0 rounded-md bg-sky-600"
                   />
                 )}
-                <span className={`relative ${day ? 'font-en' : ''}`}>{day ? day.titleEn : 'كل الأسبوع'}</span>
+                <span className={`relative ${day ? 'font-en' : ''}`}>{day ? day.titleEn || day.titleAr : 'كل الأسبوع'}</span>
               </button>
             );
           })}
@@ -92,7 +94,7 @@ export function ProgramNotesView({ notes }: { notes: ProgramNotesApi }) {
                           )}
                         </p>
                         <p className="mt-0.5 text-xs text-slate-400">
-                          {MACHINE_CATALOG[ex.machineId].stationTypeAr} ·{' '}
+                          {resolveMachine(ex).stationTypeAr} ·{' '}
                           <span className="font-num">{ex.workingSets}</span> {ex.intensityNoteAr}
                         </p>
                       </div>
